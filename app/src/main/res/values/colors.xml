@@ -6,4 +6,5 @@
     <color name="chatback_mint">#80FFD0</color>
     <color name="chatback_text">#F0F8F4</color>
     <color name="chatback_muted">#97AAA0</color>
+    <color name="chatback_icon_bg">#07120E</color>
 </resources>

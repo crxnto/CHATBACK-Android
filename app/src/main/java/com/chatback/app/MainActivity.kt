@@ -171,7 +171,7 @@ class MainActivity : Activity() {
             textSize = 15f
             setTextColor(primaryText)
             setHintTextColor(secondaryText)
-            singleLine = true
+            isSingleLine = true
             background = rounded(surfaceColor, 13)
             setPadding(dp(16), dp(13), dp(16), dp(13))
         }

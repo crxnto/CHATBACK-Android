@@ -191,7 +191,7 @@ class MainActivity : Activity() {
 
     private fun showChat(title: String, chatId: String) {
         val page = screen()
-        back(page)
+        back(page) { showHome() }
         text(page, title, 24, primaryText, true, 4, Gravity.START)
         text(page, "Local preview conversation", 12, accentSoft, false, 14, Gravity.START)
         val history = card(page)
@@ -312,13 +312,13 @@ class MainActivity : Activity() {
         return box
     }
 
-    private fun back(parent: LinearLayout) {
+    private fun back(parent: LinearLayout, onTap: () -> Unit = { showWelcome() }) {
         val button = TextView(this).apply {
             text = "←  Back"
             textSize = 14f
             setTextColor(accentSoft)
             setPadding(0, dp(8), 0, dp(18))
-            setOnClickListener { showWelcome() }
+            setOnClickListener { onTap() }
         }
         parent.addView(button, LinearLayout.LayoutParams(-1, -2))
     }

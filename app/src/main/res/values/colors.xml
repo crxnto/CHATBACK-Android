@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="chatback_background">#050807</color>
+    <color name="chatback_surface">#101916</color>
+    <color name="chatback_emerald">#00D68F</color>
+    <color name="chatback_mint">#80FFD0</color>
+    <color name="chatback_text">#F0F8F4</color>
+    <color name="chatback_muted">#97AAA0</color>
+</resources>

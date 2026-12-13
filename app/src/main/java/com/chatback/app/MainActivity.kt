@@ -5,6 +5,8 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.text.InputType
+import android.util.Patterns
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
@@ -12,151 +14,201 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 
 class MainActivity : Activity() {
-    private val bg = Color.rgb(5, 8, 7)
-    private val panel = Color.rgb(16, 25, 22)
-    private val green = Color.rgb(0, 214, 143)
-    private val soft = Color.rgb(128, 255, 208)
-    private val white = Color.rgb(240, 248, 244)
-    private val muted = Color.rgb(151, 170, 160)
-    private lateinit var root: LinearLayout
+    private val backgroundColor = Color.rgb(5, 8, 7)
+    private val surfaceColor = Color.rgb(16, 25, 22)
+    private val accent = Color.rgb(0, 214, 143)
+    private val accentSoft = Color.rgb(128, 255, 208)
+    private val primaryText = Color.rgb(240, 248, 244)
+    private val secondaryText = Color.rgb(151, 170, 160)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = bg
-        window.navigationBarColor = bg
+        window.statusBarColor = backgroundColor
+        window.navigationBarColor = backgroundColor
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = 0
         showWelcome()
     }
 
-    private fun baseScreen(): LinearLayout {
+    private fun screen(): LinearLayout {
         val scroll = ScrollView(this).apply {
-            setBackgroundColor(bg)
+            setBackgroundColor(backgroundColor)
             isFillViewport = true
+            clipToPadding = false
         }
-        root = LinearLayout(this).apply {
+        val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(28), dp(36), dp(28), dp(32))
+            setPadding(dp(26), dp(24), dp(26), dp(28))
         }
-        scroll.addView(root)
+        scroll.addView(content)
         setContentView(scroll)
-        return root
+        return content
     }
 
     private fun showWelcome() {
-        val layout = baseScreen()
-        val spacer = View(this)
-        layout.addView(spacer, LinearLayout.LayoutParams(1, 0, 1f))
-        addBrand(layout)
-        text(layout, "Connect Beyond", 17, soft, false, 18)
-        text(layout, "Your conversations.\nYour community. One place.", 27, white, true, 34)
-        text(layout, "A fresh space to connect with the people who matter.", 14, muted, false, 28)
-        action(layout, "Create account") { showRegister() }
-        action(layout, "Log in", false) { showLogin() }
-        text(layout, "CHATBACK  •  VERSION 0.1.0", 11, muted, false, 12)
-        layout.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
+        val page = screen()
+        page.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
+        brand(page)
+        text(page, "Connect Beyond", 17, accentSoft, false, 18)
+        text(page, "Your people.\nYour conversations.", 30, primaryText, true, 14)
+        text(page, "A calmer space to talk, share and build communities.", 14, secondaryText, false, 30)
+        val card = card(page)
+        text(card, "A NEW WAY TO STAY CLOSE", 11, accent, true, 12)
+        text(card, "Everything starts with a conversation.", 16, primaryText, true, 8)
+        text(card, "Private chats, groups and communities are on the way.", 13, secondaryText, false, 18)
+        action(page, "Create account", true) { showRegister() }
+        action(page, "Log in", false) { showLogin() }
+        text(page, "CHATBACK  ·  ANDROID PREVIEW 0.1.0", 10, secondaryText, false, 8)
+        page.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
     }
 
     private fun showRegister() {
-        val layout = baseScreen()
-        addBack(layout)
-        addBrand(layout)
-        text(layout, "Create your account", 25, white, true, 8)
-        text(layout, "Join CHATBACK and connect beyond.", 14, muted, false, 22)
-        val displayName = field(layout, "Display name")
-        val username = field(layout, "@username")
-        val email = field(layout, "Email address")
-        val password = field(layout, "Password", true)
-        val confirm = field(layout, "Confirm password", true)
-        action(layout, "Create account") {
-            val values = listOf(displayName, username, email, password, confirm)
-            if (values.any { it.text.isNullOrBlank() }) {
-                message(layout, "Please complete all fields.")
-            } else if (password.text.toString() != confirm.text.toString()) {
-                message(layout, "Passwords do not match.")
-            } else {
-                message(layout, "Account setup UI is ready. Secure sign-up will be connected to the CHATBACK backend next.")
+        val page = screen()
+        back(page)
+        brand(page)
+        text(page, "Create your account", 26, primaryText, true, 7)
+        text(page, "Your CHATBACK identity starts here.", 14, secondaryText, false, 22)
+
+        val name = field(page, "Display name", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS)
+        val username = field(page, "@username", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_NORMAL)
+        val email = field(page, "Email address", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS)
+        val password = field(page, "Password", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
+        val confirm = field(page, "Confirm password", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
+
+        action(page, "Create account", true) {
+            val cleanName = name.text.toString().trim()
+            val cleanUser = username.text.toString().trim().removePrefix("@")
+            val cleanEmail = email.text.toString().trim()
+            val pass = password.text.toString()
+            val confirmPass = confirm.text.toString()
+
+            when {
+                cleanName.isEmpty() || cleanUser.isEmpty() || cleanEmail.isEmpty() || pass.isEmpty() || confirmPass.isEmpty() ->
+                    toast("Please complete every field.")
+                cleanUser.length < 3 || !cleanUser.matches(Regex("[A-Za-z0-9_]+")) ->
+                    toast("Username must be 3+ characters: letters, numbers or _.")
+                !Patterns.EMAIL_ADDRESS.matcher(cleanEmail).matches() ->
+                    toast("Enter a valid email address.")
+                pass.length < 8 ->
+                    toast("Password must be at least 8 characters.")
+                pass != confirmPass ->
+                    toast("Passwords do not match.")
+                else -> toast("Looks good. Secure account creation will be enabled when the CHATBACK server is connected.")
             }
         }
-        action(layout, "Already have an account? Log in", false) { showLogin() }
+        action(page, "Already have an account? Log in", false) { showLogin() }
+        text(page, "By continuing, you agree to use CHATBACK respectfully.", 11, secondaryText, false, 8)
     }
 
     private fun showLogin() {
-        val layout = baseScreen()
-        addBack(layout)
-        addBrand(layout)
-        text(layout, "Welcome back", 25, white, true, 8)
-        text(layout, "Log in to continue to CHATBACK.", 14, muted, false, 22)
-        val identity = field(layout, "Email or username")
-        val password = field(layout, "Password", true)
-        action(layout, "Log in") {
+        val page = screen()
+        back(page)
+        brand(page)
+        text(page, "Welcome back", 27, primaryText, true, 7)
+        text(page, "Pick up where your conversations left off.", 14, secondaryText, false, 24)
+        val identity = field(page, "Email or @username", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_NORMAL)
+        val password = field(page, "Password", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
+        action(page, "Log in", true) {
             if (identity.text.isNullOrBlank() || password.text.isNullOrBlank()) {
-                message(layout, "Enter your email or username and password.")
+                toast("Enter your email or username and password.")
             } else {
-                message(layout, "Login UI is ready. Authentication will be connected to the CHATBACK backend next.")
+                toast("Login will be available after secure CHATBACK authentication is connected.")
             }
         }
-        action(layout, "New to CHATBACK? Create account", false) { showRegister() }
+        action(page, "New to CHATBACK? Create account", false) { showRegister() }
     }
 
-    private fun addBrand(layout: LinearLayout) {
-        text(layout, "CHATBACK", 30, green, true, 4)
-        text(layout, "CONNECT BEYOND", 11, soft, true, 34)
+    private fun brand(parent: LinearLayout) {
+        val mark = TextView(this).apply {
+            text = "C"
+            textSize = 27f
+            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setTextColor(backgroundColor)
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(accent, accentSoft)
+            ).apply { cornerRadius = dp(19).toFloat() }
+        }
+        parent.addView(mark, LinearLayout.LayoutParams(dp(62), dp(62)).apply {
+            bottomMargin = dp(15)
+        })
+        text(parent, "CHATBACK", 28, accent, true, 3)
+        text(parent, "CONNECT BEYOND", 10, accentSoft, true, 28)
     }
 
-    private fun addBack(layout: LinearLayout) {
-        action(layout, "← Back", false) { showWelcome() }
+    private fun card(parent: LinearLayout): LinearLayout {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(18), dp(18), dp(18))
+            background = rounded(surfaceColor, 18)
+        }
+        parent.addView(box, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(22)
+        })
+        return box
     }
 
-    private fun field(layout: LinearLayout, hint: String, secret: Boolean = false): EditText {
-        val edit = EditText(this).apply {
-            this.hint = hint
-            setHintTextColor(muted)
-            setTextColor(white)
+    private fun back(parent: LinearLayout) {
+        val button = TextView(this).apply {
+            text = "←  Back"
+            textSize = 14f
+            setTextColor(accentSoft)
+            setPadding(0, dp(8), 0, dp(18))
+            setOnClickListener { showWelcome() }
+        }
+        parent.addView(button, LinearLayout.LayoutParams(-1, -2))
+    }
+
+    private fun field(parent: LinearLayout, hintText: String, type: Int): EditText {
+        val input = EditText(this).apply {
+            hint = hintText
+            inputType = type
             textSize = 15f
+            setTextColor(primaryText)
+            setHintTextColor(secondaryText)
             singleLine = true
-            if (secret) inputType = 129
-            background = rounded(panel, 14)
+            background = rounded(surfaceColor, 13)
             setPadding(dp(16), dp(13), dp(16), dp(13))
         }
-        layout.addView(edit, LinearLayout.LayoutParams(-1, dp(54)).apply {
+        parent.addView(input, LinearLayout.LayoutParams(-1, dp(56)).apply {
             bottomMargin = dp(12)
         })
-        return edit
+        return input
     }
 
-    private fun action(layout: LinearLayout, label: String, primary: Boolean = true, click: () -> Unit) {
+    private fun action(parent: LinearLayout, label: String, primary: Boolean, onTap: () -> Unit) {
         val button = Button(this).apply {
             text = label
             textSize = 14f
             isAllCaps = false
-            setTextColor(if (primary) bg else soft)
-            typeface = Typeface.DEFAULT_BOLD
-            background = rounded(if (primary) green else panel, 14)
-            setOnClickListener { click() }
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            setTextColor(if (primary) backgroundColor else accentSoft)
+            background = rounded(if (primary) accent else surfaceColor, 14)
+            stateListAnimator = null
+            setOnClickListener { onTap() }
         }
-        layout.addView(button, LinearLayout.LayoutParams(-1, dp(52)).apply {
+        parent.addView(button, LinearLayout.LayoutParams(-1, dp(54)).apply {
             bottomMargin = dp(12)
         })
     }
 
-    private fun text(layout: LinearLayout, value: String, size: Int, color: Int, bold: Boolean, bottom: Int) {
-        val view = TextView(this).apply {
+    private fun text(parent: LinearLayout, value: String, size: Int, color: Int, bold: Boolean, bottom: Int) {
+        val label = TextView(this).apply {
             text = value
             textSize = size.toFloat()
             setTextColor(color)
             gravity = Gravity.CENTER
-            if (bold) typeface = Typeface.DEFAULT_BOLD
+            if (bold) typeface = Typeface.create("sans-serif", Typeface.BOLD)
             setLineSpacing(dp(3).toFloat(), 1f)
         }
-        layout.addView(view, LinearLayout.LayoutParams(-1, -2).apply {
+        parent.addView(label, LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = dp(bottom)
         })
-    }
-
-    private fun message(layout: LinearLayout, value: String) {
-        text(layout, value, 13, soft, false, 12)
     }
 
     private fun rounded(color: Int, radius: Int): GradientDrawable =
@@ -164,6 +216,10 @@ class MainActivity : Activity() {
             setColor(color)
             cornerRadius = dp(radius).toFloat()
         }
+
+    private fun toast(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 }

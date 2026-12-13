@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -27,10 +27,25 @@ jobs:
           gradle-version: "8.9"
       - name: Build debug APK
         run: gradle :app:assembleDebug
-      - name: Upload debug APK
+      - name: Prepare tester APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk CHATBACK-debug.apk
+      - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: CHATBACK-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: CHATBACK-debug.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Publish tester release
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: tester-v0.1.${{ github.run_number }}
+          name: CHATBACK Tester Build ${{ github.run_number }}
+          body: |
+            CHATBACK Android tester preview.
+            This build uses local-only test accounts and local-only sample conversations.
+            It is not a production messaging service. Do not use a real password.
+          files: CHATBACK-debug.apk
+          prerelease: true
+          make_latest: false
